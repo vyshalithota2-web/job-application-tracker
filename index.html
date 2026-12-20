@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Application Tracker</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    margin: 0;
+    color: #1e293b;
+}
+header {
+    background: #4338ca;
+    color: white;
+    padding: 25px;
+    text-align: center;
+}
+.container {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 15px;
+}
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 3px 10px #00000010;
+}
+.card h2 {
+    color: #4338ca;
+}
+.panel {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+}
+input, select, button {
+    padding: 12px;
+    margin: 5px 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14px;
+}
+input, select {
+    width: 100%;
+}
+button {
+    background: #4338ca;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+button:hover {
+    opacity: 0.85;
+}
+.add-btn {
+    width: 100%;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+th {
+    background: #eef2ff;
+}
+.delete-btn {
+    background: #dc2626;
+}
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Job Application Tracker</h1>
+    <p>Track your applications. Build your future.</p>
+</header>
+
+<div class="container">
+
+    <div class="dashboard">
+        <div class="card">
+            <p>Total Applications</p>
+            <h2 id="total">0</h2>
+        </div>
+        <div class="card">
+            <p>Interviews</p>
+            <h2 id="interviews">0</h2>
+        </div>
+        <div class="card">
+            <p>Selected</p>
+            <h2 id="selected">0</h2>
+        </div>
+        <div class="card">
+            <p>Rejected</p>
+            <h2 id="rejected">0</h2>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Add Job Application</h2>
+
+        <form id="jobForm">
+            <input type="text" id="company"
+                placeholder="Company Name" required>
+
+            <input type="text" id="role"
+                placeholder="Job Role" required>
+
+            <label for="date">Application Date</label>
+            <input type="date" id="date" required>
+
+            <select id="status">
+                <option>Applied</option>
+                <option>Interview</option>
+                <option>Selected</option>
+                <option>Rejected</option>
+            </select>
+
+            <button class="add-btn" type="submit">
+                + Add Application
+            </button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h2>My Applications</h2>
+
+        <input type="text" id="search"
+            placeholder="Search company or job role...">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Company</th>
+                    <th>Job Role</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="jobList"></tbody>
+        </table>
+    </div>
+</div>
+
+<footer>
+    Developed by Thota Vyshali |
+    Job Application Tracker
+</footer>
+
+<script>
+let jobs = JSON.parse(
+    localStorage.getItem("jobs") || "[]"
+);
+
+const form = document.getElementById("jobForm");
+const search = document.getElementById("search");
+
+function saveJobs() {
+    localStorage.setItem("jobs", JSON.stringify(jobs));
+}
+
+form.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    jobs.push({
+        company: document.getElementById("company").value.trim(),
+        role: document.getElementById("role").value.trim(),
+        date: document.getElementById("date").value,
+        status: document.getElementById("status").value
+    });
+
+    saveJobs();
+    form.reset();
+    displayJobs();
+});
+
+function displayJobs() {
+    const list = document.getElementById("jobList");
+    const query = search.value.toLowerCase();
+
+    list.innerHTML = "";
+
+    jobs.forEach((job, index) => {
+        if (!(job.company + " " + job.role)
+            .toLowerCase().includes(query)) return;
+
+        const row = document.createElement("tr");
+
+        [job.company, job.role, job.date].forEach(value => {
+            const cell = row.insertCell();
+            cell.textContent = value;
+        });
+
+        const statusCell = row.insertCell();
+        const dropdown = document.createElement("select");
+
+        ["Applied", "Interview", "Selected", "Rejected"]
+            .forEach(status => {
+                const option = document.createElement("option");
+                option.value = status;
+                option.textContent = status;
+                dropdown.appendChild(option);
+            });
+
+        dropdown.value = job.status;
+
+        dropdown.onchange = function() {
+            jobs[index].status = dropdown.value;
+            saveJobs();
+            displayJobs();
+        };
+
+        statusCell.appendChild(dropdown);
+
+        const actionCell = row.insertCell();
+        const button = document.createElement("button");
+
+        button.textContent = "Delete";
+        button.className = "delete-btn";
+
+        button.onclick = function() {
+            if (confirm("Delete this application?")) {
+                jobs.splice(index, 1);
+                saveJobs();
+                displayJobs();
+            }
+        };
+
+        actionCell.appendChild(button);
+        list.appendChild(row);
+    });
+
+    document.getElementById("total").textContent =
+        jobs.length;
+
+    document.getElementById("interviews").textContent =
+        jobs.filter(j => j.status === "Interview").length;
+
+    document.getElementById("selected").textContent =
+        jobs.filter(j => j.status === "Selected").length;
+
+    document.getElementById("rejected").textContent =
+        jobs.filter(j => j.status === "Rejected").length;
+}
+
+search.addEventListener("input", displayJobs);
+displayJobs();
+</script>
+
+</body>
+</html>
